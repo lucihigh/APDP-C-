@@ -1,6 +1,8 @@
+using System;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using SIMS.Models;
 
 namespace SIMS.Data;
@@ -23,6 +25,40 @@ public class ApplicationDbContext : IdentityDbContext
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Explicitly map DateOnly to SQL date columns so EF Core 6 can handle them
+        var dateOnlyConverter = new ValueConverter<DateOnly, DateTime>(
+            d => d.ToDateTime(TimeOnly.MinValue),
+            d => DateOnly.FromDateTime(d));
+
+        var nullableDateOnlyConverter = new ValueConverter<DateOnly?, DateTime?>(
+            d => d.HasValue ? d.Value.ToDateTime(TimeOnly.MinValue) : null,
+            d => d.HasValue ? DateOnly.FromDateTime(d.Value) : null);
+
+        builder.Entity<Assessment>()
+            .Property(a => a.DueDate)
+            .HasConversion(nullableDateOnlyConverter)
+            .HasColumnType("date");
+
+        builder.Entity<Student>()
+            .Property(s => s.DateOfBirth)
+            .HasConversion(nullableDateOnlyConverter)
+            .HasColumnType("date");
+
+        builder.Entity<FacultyProfile>()
+            .Property(f => f.DateOfBirth)
+            .HasConversion(nullableDateOnlyConverter)
+            .HasColumnType("date");
+
+        builder.Entity<ClassSession>()
+            .Property(cs => cs.StartTime)
+            .HasConversion(dateOnlyConverter)
+            .HasColumnType("date");
+
+        builder.Entity<ClassSession>()
+            .Property(cs => cs.EndTime)
+            .HasConversion(dateOnlyConverter)
+            .HasColumnType("date");
 
         // Adjust Identity key lengths for SQL Server composite indexes
         builder.Entity<IdentityRole>(b =>
