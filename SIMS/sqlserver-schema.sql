@@ -312,7 +312,6 @@ IF NOT EXISTS (
     WHERE [MigrationId] = N'20251121034300_SqlServerInit'
 )
 BEGIN
-    CREATE INDEX [IX_Enrollments_CourseId] ON [Enrollments] ([CourseId]);
 END;
 
 IF NOT EXISTS (
